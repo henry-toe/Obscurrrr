@@ -14,6 +14,7 @@ Inspired by the web game [krillion.io](https://krillion.io).
 - **Practice Voyage:** a random set of 7 prompts, playable any time.
 - **Crew Dive (multiplayer):** host or join a lobby with nearby players over Wi-Fi or Bluetooth (MultipeerConnectivity, so no server or account is needed). Lobbies can be public or password-protected. Everyone gets the same prompts, and the scores appear on a shared leaderboard.
 - **Wrong guesses don't end the prompt:** you get a "try again" hint and can keep guessing until the timer runs out.
+- **Rare treasure ye missed:** after each prompt, the feedback card shows up to 3 rarer valid answers with their tiers, so every prompt teaches you something new. Their rarity is looked up in the background while you answer.
 - **Captain's Log:** the history of every finished dive, which you can filter by Daily or Practice and open for a per-answer breakdown.
 - **Share:** an emoji summary of your dive, e.g. `🦐🦑❌🐋✨🦠🦈`.
 
@@ -45,14 +46,14 @@ Krillion/
 ├─ Theme/Theme.swift          pirate colour palette, card + button styles
 ├─ Models/
 │  ├─ Question.swift          Question + AnswerRecord structs, answer matching
-│  ├─ RarityTier.swift        6 rarity tiers (10–100 pts)
+│  ├─ RarityTier.swift        6 rarity tiers (10–100 pts) + RareAnswer
 │  ├─ DiveResult.swift        @Model saved with SwiftData
 │  ├─ QuestionBank.swift      14 prompts, date-seeded daily pick, seeded picks for multiplayer
 │  └─ Lobby.swift             lobby info, rounds, scores, network messages
 ├─ Services/
-│  ├─ RarityService.swift     Datamuse Web API call
+│  ├─ RarityService.swift     Datamuse Web API call, lookup cache, rarest answers
 │  └─ LobbyService.swift      host/join lobbies with MultipeerConnectivity
-├─ ViewModels/DiveViewModel.swift   game loop, timer, scoring
+├─ ViewModels/DiveViewModel.swift   game loop, timer, scoring, rare-answer lookup
 └─ Views/
    ├─ HomeView.swift          home screen, rules sheet
    ├─ DiveView.swift          the game: timer ring, answer field, feedback card
@@ -69,10 +70,10 @@ Krillion/
 | 3 Colors | `Theme`: parchment (paper background), treasureRed (main buttons), deepSea (secondary buttons, game background), wood (borders and text), plus a colour per rarity tier |
 | 3 Data Types | `String`, `Int`, `Double`, `Bool`, `Date`, `Data`, `UInt64`, enums (`RarityTier`, `LobbyMessage`), structs (`Question`, `AnswerRecord`) |
 | 3 GUI Objects | TextField, Button, ProgressView, Picker (segmented + menu), Toggle, List, Form, ShareLink, Link, alerts |
-| Web API | `RarityService` calls `api.datamuse.com` for word frequency, which sets the rarity tier |
+| Web API | `RarityService` calls `api.datamuse.com` for word frequency, which sets the rarity tier and finds the rarest answers to each prompt |
 | Persistent Storage | SwiftData `DiveResult` (dive history) + `@AppStorage` (time per prompt, replays, pirate name) |
-| User Experience | Countdown ring, retry on wrong guesses, instant feedback card, shareable emoji summary, local multiplayer |
-| Usefulness | Daily vocabulary and general-knowledge practice that rewards thinking past the obvious answer, with a history of your progress |
+| User Experience | Countdown ring, retry on wrong guesses, instant feedback card with rarer answers, shareable emoji summary, local multiplayer |
+| Usefulness | Daily vocabulary and general-knowledge practice that rewards thinking past the obvious answer and shows you rarer answers you didn't know, with a history of your progress |
 
 ## Next steps / TODO
 - Load questions from a remote JSON file instead of `QuestionBank.all`.

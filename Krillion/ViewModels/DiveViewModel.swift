@@ -26,8 +26,13 @@ final class DiveViewModel {
     var rejectedAnswer: String?
     /// How many wrong guesses were made on the current question.
     var wrongAttempts = 0
+    /// The rarest valid answers for the current prompt, rarest first. Looked up
+    /// in the background while the player answers, then shown on the feedback card.
+    var rareAnswers: [RareAnswer] = []
+    var isLoadingRareAnswers = false
 
     private var timerTask: Task<Void, Never>?
+    private var rareTask: Task<Void, Never>?
     private let rarity = RarityService()
 
     init(questions: [Question], isPractice: Bool, secondsPerQuestion: Int) {
@@ -51,11 +56,20 @@ final class DiveViewModel {
     func start() {
         guard records.isEmpty, case .answering = phase else { return }
         startTimer()
+        loadRareAnswers()
     }
 
+    /// Stops the countdown (the question is over, or the player left).
     func stop() {
         timerTask?.cancel()
         timerTask = nil
+    }
+
+    /// Player left the dive: stop the timer and any background lookups.
+    func quit() {
+        stop()
+        rareTask?.cancel()
+        rareTask = nil
     }
 
     /// Checks the typed answer.
@@ -114,6 +128,32 @@ final class DiveViewModel {
             wrongAttempts = 0
             phase = .answering
             startTimer()
+            loadRareAnswers()
+        }
+    }
+
+    /// Rare answers to show on the feedback card: ones rarer than what the
+    /// player scored (any rare ones on a miss), never their own answer.
+    func rareAnswersToShow(for record: AnswerRecord) -> [RareAnswer] {
+        rareAnswers
+            .filter { $0.answer != record.matchedAnswer }
+            .filter { rare in record.tier.map { rare.tier > $0 } ?? true }
+            .prefix(3)
+            .map { $0 }
+    }
+
+    /// Starts looking up how rare every valid answer to the current prompt is.
+    private func loadRareAnswers() {
+        rareTask?.cancel()
+        rareAnswers = []
+        isLoadingRareAnswers = true
+        let questionIndex = index
+        let answers = currentQuestion.validAnswers
+        rareTask = Task { [weak self, rarity] in
+            let found = await rarity.rarest(of: answers, limit: 4)
+            guard let self, !Task.isCancelled, self.index == questionIndex else { return }
+            self.rareAnswers = found
+            self.isLoadingRareAnswers = false
         }
     }
 

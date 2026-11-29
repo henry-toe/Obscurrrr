@@ -61,7 +61,7 @@ struct DiveView: View {
                 if !vm.isFinished {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Quit") {
-                            vm.stop()
+                            vm.quit()
                             dismiss()
                         }
                     }
@@ -72,7 +72,7 @@ struct DiveView: View {
             vm.start()
             fieldFocused = true
         }
-        .onDisappear { vm.stop() }
+        .onDisappear { vm.quit() }
     }
 
     // MARK: Question screen
@@ -116,7 +116,10 @@ struct DiveView: View {
                     .foregroundStyle(Theme.foam)
                     .padding()
             case .feedback(let record):
-                FeedbackCard(record: record, examples: Array(vm.currentQuestion.validAnswers.prefix(3)))
+                FeedbackCard(record: record,
+                             examples: Array(vm.currentQuestion.validAnswers.prefix(3)),
+                             rareAnswers: vm.rareAnswersToShow(for: record),
+                             isLoadingRare: vm.isLoadingRareAnswers)
                 Button(vm.isLastQuestion ? "See Results" : "Next Prompt") { advance() }
                     .buttonStyle(PrimaryButtonStyle())
             case .finished:
@@ -216,10 +219,14 @@ struct TimerRing: View {
     }
 }
 
-/// Shows how the last answer scored.
+/// Shows how the last answer scored, plus rarer answers the player could
+/// have given so they learn something from every prompt.
 struct FeedbackCard: View {
     let record: AnswerRecord
+    /// Common answers, used on a miss if the rare ones couldn't load (offline).
     let examples: [String]
+    let rareAnswers: [RareAnswer]
+    let isLoadingRare: Bool
 
     var body: some View {
         VStack(spacing: 8) {
@@ -233,14 +240,54 @@ struct FeedbackCard: View {
                 Text(record.typedAnswer == "—" ? "Out of air!" : "Not on the list")
                     .font(.title2.bold())
                     .foregroundStyle(Theme.krill)
-                Text("Some answers that work: \(examples.joined(separator: ", "))")
-                    .font(.subheadline)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Theme.foam.opacity(0.8))
             }
+
+            rareSection
+                .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
         .card()
+    }
+
+    @ViewBuilder
+    private var rareSection: some View {
+        if isLoadingRare {
+            HStack(spacing: 8) {
+                ProgressView().tint(Theme.foam)
+                Text("Charting rarer treasure…")
+            }
+            .font(.subheadline)
+            .foregroundStyle(Theme.foam.opacity(0.8))
+        } else if !rareAnswers.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(record.isCorrect ? "EVEN RARER TREASURE" : "RARE TREASURE YE MISSED")
+                    .font(.caption.weight(.heavy))
+                    .tracking(2)
+                    .foregroundStyle(Theme.krill)
+                ForEach(rareAnswers) { rare in
+                    HStack {
+                        Text(rare.tier.emoji)
+                        Text(rare.answer).font(.body.weight(.semibold))
+                        Spacer()
+                        Text("\(rare.tier.name) · \(rare.tier.points) pts")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(rare.tier.color)
+                    }
+                    .foregroundStyle(Theme.foam)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if record.isCorrect {
+            Text("Nothing rarer on our map. Ye found the deepest treasure!")
+                .font(.subheadline)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Theme.foam.opacity(0.8))
+        } else {
+            Text("Some answers that work: \(examples.joined(separator: ", "))")
+                .font(.subheadline)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Theme.foam.opacity(0.8))
+        }
     }
 }
 

@@ -60,3 +60,11 @@ enum RarityTier: Int, CaseIterable, Codable, Comparable {
 
     static func < (lhs: RarityTier, rhs: RarityTier) -> Bool { lhs.rawValue < rhs.rawValue }
 }
+
+/// A valid answer and how rare it is. Shown after a prompt as
+/// "rarer treasure ye missed" so players learn new answers.
+struct RareAnswer: Identifiable, Hashable {
+    var id: String { answer }
+    let answer: String
+    let tier: RarityTier
+}
