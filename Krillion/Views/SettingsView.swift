@@ -4,6 +4,7 @@ import SwiftData
 /// Screen 4: preferences, saved with @AppStorage (UserDefaults).
 struct SettingsView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     @AppStorage("secondsPerQuestion") private var secondsPerQuestion = 25
     @AppStorage("allowReplays") private var allowReplays = false
 
@@ -40,6 +41,9 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.abyss)
             .navigationTitle("Settings")
+            // Same as the rules sheet, so closing doesn't depend on knowing
+            // the swipe-down gesture.
+            .toolbar { Button("Done") { dismiss() } }
             .confirmationDialog("Delete every saved dive?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Delete All", role: .destructive) {
                     try? context.delete(model: DiveResult.self)

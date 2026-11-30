@@ -123,9 +123,9 @@ struct HomeView: View {
             HStack {
                 StatBlock(title: "Deepest dive", value: "\(bestDepth.formatted()) m")
                 Spacer()
-                StatBlock(title: "Voyages", value: "\(results.count)")
+                StatBlock(title: "Voyages", value: results.count.formatted())
                 Spacer()
-                StatBlock(title: "Doubloons", value: "\(results.reduce(0) { $0 + $1.totalPoints })")
+                StatBlock(title: "Doubloons", value: results.reduce(0) { $0 + $1.totalPoints }.formatted())
             }
         }
         .foregroundStyle(Theme.wood)

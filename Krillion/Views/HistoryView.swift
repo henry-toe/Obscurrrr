@@ -4,6 +4,7 @@ import SwiftData
 /// Screen 3: the logbook of every saved dive (read from SwiftData).
 struct HistoryView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     @Query(sort: \DiveResult.date, order: .reverse) private var results: [DiveResult]
 
     // GUI object: segmented picker to filter the list
@@ -62,6 +63,9 @@ struct HistoryView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.abyss)
             .navigationTitle("Logbook")
+            // Only on the list itself: a dive's detail screen gets the usual
+            // back button instead.
+            .toolbar { Button("Done") { dismiss() } }
         }
         .preferredColorScheme(.dark)
     }
