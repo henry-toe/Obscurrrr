@@ -39,12 +39,25 @@ enum RarityTier: Int, CaseIterable, Codable, Comparable {
         switch self {
         case .plankton: .gray
         case .shrimp: .mint
-        case .squid: Theme.lagoon
-        case .shark: .indigo
+        // Bright enough to read on the dark ocean screens (Squid used to be the
+        // same teal as the background).
+        case .squid: .teal
+        case .shark: .blue
         case .whale: .purple
         case .oneInAKrillion: .yellow
         }
     }
+
+    /// Text colour that stays readable on a solid `color` badge.
+    var badgeTextColor: Color {
+        switch self {
+        case .shrimp, .squid, .oneInAKrillion: .black
+        case .plankton, .shark, .whale: .white
+        }
+    }
+
+    /// Short label for tight spaces, e.g. "Krillion +100".
+    var shortName: String { self == .oneInAKrillion ? "Krillion" : name }
 
     /// Maps an answer's position among its question's answers (0 = most common,
     /// approaching 1 = rarest) to a tier. Most answers land in the middle tiers;

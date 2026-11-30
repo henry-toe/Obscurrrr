@@ -37,16 +37,20 @@ struct HomeView: View {
             ZStack {
                 Theme.parchmentGradient.ignoresSafeArea()
 
+                // Sized to fit an iPhone 17 without scrolling. The ScrollView
+                // only scrolls when the content really overflows (smaller
+                // phones, larger text sizes), so nothing is ever unreachable.
                 ScrollView {
-                    VStack(spacing: 22) {
+                    VStack(spacing: 16) {
                         header
                         statusCard
                         actionButtons
                         bottomRow
                     }
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 30)
+                    .padding(.bottom, 12)
                 }
+                .scrollBounceBehavior(.basedOnSize)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -77,7 +81,7 @@ struct HomeView: View {
                 .interpolation(.none)   // keep pixel-art edges sharp
                 .resizable()
                 .scaledToFit()
-                .frame(height: 190)
+                .frame(height: 150)
                 .accessibilityHidden(true)
 
             Text("Krillion")

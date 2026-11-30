@@ -70,6 +70,9 @@ struct DiveView: View {
                 }
             }
         }
+        // The home screen is light; without this the dive's glass cards turn
+        // light gray and the parchment text on them becomes hard to read.
+        .preferredColorScheme(.dark)
         .onAppear {
             vm.start()
             fieldFocused = true
@@ -99,6 +102,10 @@ struct DiveView: View {
 
     // MARK: Question screen
 
+    private var isAnswering: Bool {
+        if case .answering = vm.phase { true } else { false }
+    }
+
     private var questionScreen: some View {
         VStack(spacing: 20) {
             // GUI object: progress bar for the whole dive
@@ -113,8 +120,11 @@ struct DiveView: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Theme.foam.opacity(0.8))
 
+            // Full size while answering; smaller once the clock has stopped,
+            // to leave room for the feedback card.
             TimerRing(remaining: vm.timeRemaining, total: Double(vm.secondsPerQuestion))
-                .frame(width: 90, height: 90)
+                .frame(width: isAnswering ? 90 : 56, height: isAnswering ? 90 : 56)
+                .animation(.snappy, value: isAnswering)
 
             VStack(spacing: 8) {
                 Text(vm.currentQuestion.category.uppercased())
@@ -125,6 +135,9 @@ struct DiveView: View {
                     .font(.title.bold())
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Theme.foam)
+                    // Always show the whole prompt (wrapping if needed) instead
+                    // of being the first thing squeezed when the card is tall.
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 0)
@@ -256,8 +269,9 @@ struct FeedbackCard: View {
         VStack(spacing: 8) {
             if let tier = record.tier {
                 Text(tier.emoji).font(.system(size: 48))
-                Text(tier.name).font(.title2.bold()).foregroundStyle(tier.color)
+                TierBadge(tier: tier, large: true)
                 Text("“\(record.matchedAnswer ?? record.typedAnswer)” · +\(tier.points) pts")
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.foam)
             } else {
                 Text("🫧").font(.system(size: 48))
@@ -283,21 +297,31 @@ struct FeedbackCard: View {
             .font(.subheadline)
             .foregroundStyle(Theme.foam.opacity(0.8))
         } else if !rareAnswers.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
+                // Separates your result from the list. A plain Divider was too
+                // faint to see on the dark card.
+                Rectangle()
+                    .fill(Theme.foam.opacity(0.35))
+                    .frame(height: 1)
+                    .padding(.bottom, 12)
                 Text(record.isCorrect ? "EVEN RARER TREASURE" : "RARE TREASURE YE MISSED")
                     .font(.caption.weight(.heavy))
-                    .tracking(2)
-                    .foregroundStyle(Theme.krill)
+                    .tracking(1.5)
+                    .foregroundStyle(Theme.foam.opacity(0.7))
+                    .padding(.bottom, 4)
                 ForEach(rareAnswers) { rare in
-                    HStack {
-                        Text(rare.tier.emoji)
-                        Text(rare.answer).font(.body.weight(.semibold))
-                        Spacer()
-                        Text("\(rare.tier.name) · \(rare.tier.points) pts")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(rare.tier.color)
+                    HStack(spacing: 12) {
+                        // Full size always; a really long name wraps to a
+                        // second line rather than shrinking.
+                        Text(rare.answer)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Theme.foam)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 8)
+                        TierBadge(tier: rare.tier)
                     }
-                    .foregroundStyle(Theme.foam)
+                    .padding(.vertical, 7)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -312,6 +336,25 @@ struct FeedbackCard: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.foam.opacity(0.8))
         }
+    }
+}
+
+/// A rarity tier as a solid coloured pill, e.g. [Krillion +100].
+/// Solid fill + contrasting text reads far better than coloured text on glass.
+struct TierBadge: View {
+    let tier: RarityTier
+    /// Large: the tier you just scored (name only). Small: a row in a list.
+    var large = false
+
+    var body: some View {
+        Text(large ? tier.name : "\(tier.shortName) +\(tier.points)")
+            .font(large ? .title3.weight(.heavy) : .subheadline.weight(.bold))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, large ? 16 : 10)
+            .padding(.vertical, large ? 6 : 4)
+            .foregroundStyle(tier.badgeTextColor)
+            .background(tier.color, in: Capsule())
     }
 }
 
