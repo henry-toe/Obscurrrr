@@ -31,7 +31,9 @@ struct SettingsView: View {
                     LabeledContent("Version", value: "1.0")
                     Link("Play the original at krillion.io",
                          destination: URL(string: "https://krillion.io")!)
-                    Link("Rarity data: Datamuse API",
+                    Link("Answers & rarity: Wikidata",
+                         destination: URL(string: "https://query.wikidata.org")!)
+                    Link("Word rarity: Datamuse API",
                          destination: URL(string: "https://www.datamuse.com/api/")!)
                 }
             }
