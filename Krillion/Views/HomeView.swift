@@ -195,22 +195,28 @@ struct RulesSheet: View {
             List {
                 Section("How to play") {
                     Text("Answer each riddle with something that fits. Right answers earn doubloons, and **rarer** right answers earn more.")
+                    Text("Rarity is judged against the other answers to the same riddle, so name what most pirates wouldn't think of.")
                     Text("Yer depth is doubloons × 10. A perfect dive reaches 7,000 m.")
                 }
                 Section("Rarity tiers") {
                     ForEach(RarityTier.allCases.reversed(), id: \.self) { tier in
-                        HStack {
+                        HStack(spacing: 12) {
                             Text(tier.emoji)
-                            Text(tier.name)
+                            Text(tier.name).font(.body.weight(.semibold))
                             Spacer()
-                            Text("\(tier.points) pts").foregroundStyle(tier.color).bold()
+                            // Same solid badges as the dive screen.
+                            TierBadge(tier: tier, text: "\(tier.points) pts")
                         }
                     }
                 }
             }
+            // Match Settings and the logbook: dark navy, light text.
+            .scrollContentBackground(.hidden)
+            .background(Theme.abyss)
             .navigationTitle("Pirate's Code")
             .toolbar { Button("Done") { dismiss() } }
         }
+        .preferredColorScheme(.dark)
     }
 }
 

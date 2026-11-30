@@ -345,9 +345,11 @@ struct TierBadge: View {
     let tier: RarityTier
     /// Large: the tier you just scored (name only). Small: a row in a list.
     var large = false
+    /// Replaces the default label, e.g. "100 pts" in the rules sheet.
+    var text: String? = nil
 
     var body: some View {
-        Text(large ? tier.name : "\(tier.shortName) +\(tier.points)")
+        Text(text ?? (large ? tier.name : "\(tier.shortName) +\(tier.points)"))
             .font(large ? .title3.weight(.heavy) : .subheadline.weight(.bold))
             .lineLimit(1)
             .fixedSize()
