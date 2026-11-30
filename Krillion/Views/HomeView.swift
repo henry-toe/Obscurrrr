@@ -121,7 +121,7 @@ struct HomeView: View {
             Divider().overlay(Theme.wood.opacity(0.4))
 
             HStack {
-                StatBlock(title: "Deepest dive", value: "\(bestDepth.formatted()) m")
+                StatBlock(title: "Best daily dive", value: "\(bestDepth.formatted()) m")
                 Spacer()
                 StatBlock(title: "Voyages", value: results.count.formatted())
                 Spacer()
