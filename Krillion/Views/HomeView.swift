@@ -12,6 +12,7 @@ struct HomeView: View {
     @State private var showLog = false
     @State private var showSettings = false
     @State private var showMultiplayer = false
+    @State private var showTodaysAnswers = false
 
     struct DiveConfig: Identifiable {
         let id = UUID()
@@ -66,6 +67,10 @@ struct HomeView: View {
             .sheet(isPresented: $showLog) { HistoryView() }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showMultiplayer) { MultiplayerView() }
+            // Today's answers only unlock once the Daily Dive is finished.
+            .sheet(isPresented: $showTodaysAnswers) {
+                BestiaryView(questions: QuestionBank.daily(), records: todaysDive?.answers ?? [])
+            }
             .fullScreenCover(item: $activeDive) { config in
                 DiveView(practice: config.practice, secondsPerQuestion: secondsPerQuestion)
             }
@@ -111,6 +116,15 @@ struct HomeView: View {
                     .font(.headline)
                     .foregroundStyle(Theme.deepSea)
                 Text("Ye reached **\(todaysDive.depthMeters) m** with \(todaysDive.totalPoints) doubloons.")
+                Button { showTodaysAnswers = true } label: {
+                    Label("See today's answers", systemImage: "books.vertical.fill")
+                        .font(.subheadline.weight(.bold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .foregroundStyle(Theme.parchment)
+                        .background(Theme.deepSea, in: Capsule())
+                }
+                .buttonStyle(.plain)
             } else {
                 Label("Today's map be ready", systemImage: "map.fill")
                     .font(.headline)

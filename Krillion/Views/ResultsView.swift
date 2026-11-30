@@ -12,6 +12,15 @@ struct ResultsView: View {
     var highlightPlayer: String = ""
     let onDone: () -> Void
 
+    @State private var showBestiary = false
+
+    /// The riddles from this dive, looked up by prompt, for the Bestiary.
+    private var playedQuestions: [Question] {
+        records.compactMap { record in
+            QuestionBank.all.first { $0.prompt == record.prompt }
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
@@ -49,24 +58,37 @@ struct ResultsView: View {
         // Only scrolls if it doesn't fit (e.g. a long crew leaderboard).
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
-            HStack(spacing: 12) {
-                // Same fixed label height on both: the share icon is taller
-                // than the arrow, which made the Share button a bit taller.
-                ShareLink(item: shareText) {
-                    Label("Share", systemImage: "square.and.arrow.up")
+            VStack(spacing: 10) {
+                // Answers are only revealed after the dive, never before it.
+                Button { showBestiary = true } label: {
+                    Label("Open the Rarity Bestiary", systemImage: "books.vertical.fill")
                         .frame(height: 22)
                 }
-                .buttonStyle(PrimaryButtonStyle(color: Theme.lagoon))
+                .buttonStyle(PrimaryButtonStyle(color: Theme.wood))
+                .disabled(playedQuestions.isEmpty)
 
-                Button(action: onDone) {
-                    Label("Back to Surface", systemImage: "arrow.up")
-                        .lineLimit(1)
-                        .frame(height: 22)
+                HStack(spacing: 12) {
+                    // Same fixed label height on both: the share icon is taller
+                    // than the arrow, which made the Share button a bit taller.
+                    ShareLink(item: shareText) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                            .frame(height: 22)
+                    }
+                    .buttonStyle(PrimaryButtonStyle(color: Theme.lagoon))
+
+                    Button(action: onDone) {
+                        Label("Back to Surface", systemImage: "arrow.up")
+                            .lineLimit(1)
+                            .frame(height: 22)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
                 }
-                .buttonStyle(PrimaryButtonStyle())
             }
             .padding(.horizontal)
             .padding(.top, 8)
+        }
+        .sheet(isPresented: $showBestiary) {
+            BestiaryView(questions: playedQuestions, records: records)
         }
     }
 }
