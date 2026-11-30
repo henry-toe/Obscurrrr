@@ -339,7 +339,7 @@ struct FeedbackCard: View {
     }
 }
 
-/// A rarity tier as a solid coloured pill, e.g. [Krillion +100].
+/// A rarity tier as a solid coloured pill, e.g. [Obscurrr +100].
 /// Solid fill + contrasting text reads far better than coloured text on glass.
 struct TierBadge: View {
     let tier: RarityTier

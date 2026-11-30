@@ -84,7 +84,7 @@ struct HomeView: View {
                 .frame(height: 150)
                 .accessibilityHidden(true)
 
-            Text("Krillion")
+            Text("Obscurrr")
                 .font(Theme.pirateFont(46))
                 .foregroundStyle(Theme.wood)
 

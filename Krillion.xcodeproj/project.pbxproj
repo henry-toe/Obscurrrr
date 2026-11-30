@@ -209,7 +209,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Krillion/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Krillion;
+				INFOPLIST_KEY_CFBundleDisplayName = Obscurrr;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Krillion uses the local network to find and join nearby multiplayer lobbies.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -238,7 +238,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Krillion/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Krillion;
+				INFOPLIST_KEY_CFBundleDisplayName = Obscurrr;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Krillion uses the local network to find and join nearby multiplayer lobbies.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

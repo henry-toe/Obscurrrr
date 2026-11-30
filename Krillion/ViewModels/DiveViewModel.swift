@@ -213,7 +213,7 @@ final class DiveViewModel {
     var shareText: String {
         let row = records.map { $0.tier?.emoji ?? "❌" }.joined()
         let date = Date.now.formatted(date: .abbreviated, time: .omitted)
-        return "Krillion Daily Dive — \(date)\n\(row)\nReached \(depth) m (\(totalPoints) pts)"
+        return "Obscurrr Daily Dive — \(date)\n\(row)\nReached \(depth) m (\(totalPoints) pts)"
     }
 
     // MARK: Timer

@@ -1,11 +1,12 @@
-# Obscurrrr — Krillion: The Daily Dive (iOS)
+# Obscurrr: The Daily Dive (iOS)
 
 A pirate-themed SwiftUI word game where the obvious answer is the weakest one.
 Each dive has 7 prompts, like "Name a fruit" or "Name a chemical element", with a
 countdown for each one. A correct answer scores points, and a **rarer** correct
-answer scores more. Rarity comes from how often the word appears in English,
-looked up live through the Datamuse Web API. Your depth is points × 10, so a
-perfect dive reaches 7,000 m.
+answer scores more. Answers and rarity come live from two Web APIs: Wikidata
+(every member of a category, ranked by how well known it is) and Datamuse (how
+often a word appears in English). Your depth is points × 10, so a perfect dive
+reaches 7,000 m.
 
 Inspired by the web game [krillion.io](https://krillion.io).
 
@@ -19,14 +20,17 @@ Inspired by the web game [krillion.io](https://krillion.io).
 - **Share:** an emoji summary of your dive, e.g. `🦐🦑❌🐋✨🦠🦈`.
 
 ## Rarity tiers
-| Tier | Points | Datamuse frequency (uses per million words) |
-|---|---|---|
-| 🦠 Plankton | 10 | 100 or more |
-| 🦐 Shrimp | 25 | 20 – 100 |
-| 🦑 Squid | 40 | 5 – 20 |
-| 🦈 Shark | 60 | 1 – 5 |
-| 🐋 Whale | 80 | 0.2 – 1, or a word Datamuse doesn't know |
-| ✨ One in a Krillion | 100 | under 0.2 |
+Rarity is always measured against the other answers to the same prompt, so
+"Penne" is compared with other pastas, not with every word in English.
+
+| Tier | Points | Wikidata prompts (popularity rank) | Other prompts (Datamuse, share of answers) |
+|---|---|---|---|
+| 🦠 Plankton | 10 | 1 – 5 | most common 20% |
+| 🦐 Shrimp | 25 | 6 – 12 | next 20% |
+| 🦑 Squid | 40 | 13 – 22 | next 20% |
+| 🦈 Shark | 60 | 23 – 35 | next 15% |
+| 🐋 Whale | 80 | 36 – 50 | next 15% |
+| ✨ Truly Obscurrr | 100 | past 50th | rarest 10% |
 
 If the device is offline, a correct answer scores Squid (40 pts).
 

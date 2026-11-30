@@ -74,16 +74,16 @@ struct RarityService {
             return await rarest(of: question.validAnswers, limit: limit)
         }
         // Skip the deep tail (hundreds of obscure dog breeds nobody has heard
-        // of). Show the best-known Krillion and Whale answers instead, so the
+        // of). Show the best-known Truly Obscurrr and Whale answers instead, so the
         // "rarer treasure ye missed" list is impressive but still recognizable.
         let ranked = question.validAnswers
             .compactMap { answer in question.rank(of: answer).map { (answer, $0) } }
             .sorted { $0.1 < $1.1 }
-        let krillion = ranked.filter { RarityTier.from(popularityRank: $0.1) == .oneInAKrillion }
+        let obscurrr = ranked.filter { RarityTier.from(popularityRank: $0.1) == .trulyObscurrr }
         let whale = ranked.filter { RarityTier.from(popularityRank: $0.1) == .whale }
-        let topKrillion = Array(krillion.prefix((limit + 1) / 2))
-        // Small categories (e.g. 50 U.S. states) have no Krillions: use more Whales.
-        let picks = topKrillion + Array(whale.prefix(limit - topKrillion.count))
+        let topObscurrr = Array(obscurrr.prefix((limit + 1) / 2))
+        // Small categories (e.g. 50 U.S. states) have no Truly Obscurrrs: use more Whales.
+        let picks = topObscurrr + Array(whale.prefix(limit - topObscurrr.count))
         return picks.map { RareAnswer(answer: $0.0, tier: RarityTier.from(popularityRank: $0.1)) }
     }
 
@@ -131,7 +131,7 @@ struct RarityService {
     }
 
     /// Where an answer falls among all of its question's answers: the most
-    /// common fifth are Plankton, and only the rarest tenth are a Krillion.
+    /// common fifth are Plankton, and only the rarest tenth are Truly Obscurrr.
     private static func relativeTier(of score: Score, among all: [Score]) -> RarityTier {
         guard all.count > 1 else { return .squid }
         // Fraction of answers that are more common than this one (0 = most common).

@@ -96,7 +96,7 @@ struct AnswerList: View {
                 AnswerRecord(prompt: "Name a fruit", typedAnswer: "—", matchedAnswer: nil, tier: nil, secondsUsed: 25),
             ],
             totalPoints: 70,
-            shareText: "Krillion test",
+            shareText: "Obscurrr test",
             onDone: {}
         )
     }

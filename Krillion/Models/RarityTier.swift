@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// How rare a correct answer is. Rarer answers score more points and dive deeper.
-/// The scale runs from 10 (very common) to 100 (one in a krillion), like the web game.
+/// The scale runs from 10 (very common) to 100 (truly obscure), like the web game.
 /// Rarity is always measured against the other answers to the same prompt.
 enum RarityTier: Int, CaseIterable, Codable, Comparable {
     case plankton = 10
@@ -9,7 +9,7 @@ enum RarityTier: Int, CaseIterable, Codable, Comparable {
     case squid = 40
     case shark = 60
     case whale = 80
-    case oneInAKrillion = 100
+    case trulyObscurrr = 100
 
     var points: Int { rawValue }
 
@@ -20,7 +20,7 @@ enum RarityTier: Int, CaseIterable, Codable, Comparable {
         case .squid: "Squid"
         case .shark: "Shark"
         case .whale: "Whale"
-        case .oneInAKrillion: "One in a Krillion"
+        case .trulyObscurrr: "Truly Obscurrr"
         }
     }
 
@@ -31,7 +31,7 @@ enum RarityTier: Int, CaseIterable, Codable, Comparable {
         case .squid: "🦑"
         case .shark: "🦈"
         case .whale: "🐋"
-        case .oneInAKrillion: "✨"
+        case .trulyObscurrr: "✨"
         }
     }
 
@@ -44,24 +44,24 @@ enum RarityTier: Int, CaseIterable, Codable, Comparable {
         case .squid: .teal
         case .shark: .blue
         case .whale: .purple
-        case .oneInAKrillion: .yellow
+        case .trulyObscurrr: .yellow
         }
     }
 
     /// Text colour that stays readable on a solid `color` badge.
     var badgeTextColor: Color {
         switch self {
-        case .shrimp, .squid, .oneInAKrillion: .black
+        case .shrimp, .squid, .trulyObscurrr: .black
         case .plankton, .shark, .whale: .white
         }
     }
 
-    /// Short label for tight spaces, e.g. "Krillion +100".
-    var shortName: String { self == .oneInAKrillion ? "Krillion" : name }
+    /// Short label for tight spaces, e.g. "Obscurrr +100".
+    var shortName: String { self == .trulyObscurrr ? "Obscurrr" : name }
 
     /// Maps an answer's position among its question's answers (0 = most common,
     /// approaching 1 = rarest) to a tier. Most answers land in the middle tiers;
-    /// only the rarest tenth of a question's answers are a Krillion.
+    /// only the rarest tenth of a question's answers are Truly Obscurrr.
     static func from(percentile p: Double) -> RarityTier {
         switch p {
         case ..<0.2: .plankton
@@ -69,13 +69,13 @@ enum RarityTier: Int, CaseIterable, Codable, Comparable {
         case ..<0.6: .squid
         case ..<0.75: .shark
         case ..<0.9: .whale
-        default: .oneInAKrillion
+        default: .trulyObscurrr
         }
     }
 
     /// Maps a Wikidata popularity rank within one question (1 = best known) to a
     /// tier. Players' guesses bunch up on the famous few, so the cutoffs are
-    /// absolute ranks: the top 5 are Plankton, anything past 50th is a Krillion.
+    /// absolute ranks: the top 5 are Plankton, anything past 50th is Truly Obscurrr.
     static func from(popularityRank rank: Int) -> RarityTier {
         switch rank {
         case ...5: .plankton
@@ -83,7 +83,7 @@ enum RarityTier: Int, CaseIterable, Codable, Comparable {
         case 13...22: .squid
         case 23...35: .shark
         case 36...50: .whale
-        default: .oneInAKrillion
+        default: .trulyObscurrr
         }
     }
 

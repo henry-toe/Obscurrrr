@@ -27,7 +27,7 @@ struct WikidataService {
 
     private static let endpoint = "https://query.wikidata.org/sparql"
     /// Wikidata asks every app to identify itself.
-    private static let userAgent = "Krillion/1.0 (iOS student project)"
+    private static let userAgent = "Obscurrr/1.0 (iOS student project)"
     private static let maxCacheAge: TimeInterval = 7 * 24 * 60 * 60
 
     /// Every answer for the question's Wikidata pattern, most popular first.
