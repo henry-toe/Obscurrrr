@@ -50,6 +50,8 @@ struct DiveView: View {
                                 shareText: vm.shareText,
                                 leaderboard: lobby?.scores ?? [],
                                 highlightPlayer: lobby?.playerName ?? "") { dismiss() }
+                } else if vm.isLoading {
+                    loadingScreen
                 } else {
                     questionScreen
                 }
@@ -73,6 +75,26 @@ struct DiveView: View {
             fieldFocused = true
         }
         .onDisappear { vm.quit() }
+        .onChange(of: vm.isLoading) { _, loading in
+            if !loading { fieldFocused = true }
+        }
+    }
+
+    // MARK: Loading screen
+
+    /// Shown for a second or so while Wikidata answers load.
+    private var loadingScreen: some View {
+        VStack(spacing: 16) {
+            ProgressView()
+                .controlSize(.large)
+                .tint(Theme.foam)
+            Text("Charting the waters…")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Theme.foam)
+            Text("Fetching today's treasure from Wikidata")
+                .font(.subheadline)
+                .foregroundStyle(Theme.foam.opacity(0.6))
+        }
     }
 
     // MARK: Question screen
@@ -108,6 +130,8 @@ struct DiveView: View {
             Spacer(minLength: 0)
 
             switch vm.phase {
+            case .loading:
+                EmptyView()
             case .answering:
                 answerInput
             case .scoring:

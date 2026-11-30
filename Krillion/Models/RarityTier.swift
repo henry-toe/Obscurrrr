@@ -2,6 +2,7 @@ import SwiftUI
 
 /// How rare a correct answer is. Rarer answers score more points and dive deeper.
 /// The scale runs from 10 (very common) to 100 (one in a krillion), like the web game.
+/// Rarity is always measured against the other answers to the same prompt.
 enum RarityTier: Int, CaseIterable, Codable, Comparable {
     case plankton = 10
     case shrimp = 25
@@ -45,15 +46,30 @@ enum RarityTier: Int, CaseIterable, Codable, Comparable {
         }
     }
 
-    /// Maps an English word frequency (occurrences per million words, from the
-    /// Datamuse API) to a rarity tier. Common words → low tiers.
-    static func from(frequencyPerMillion f: Double) -> RarityTier {
-        switch f {
-        case 100...: .plankton
-        case 20..<100: .shrimp
-        case 5..<20: .squid
-        case 1..<5: .shark
-        case 0.2..<1: .whale
+    /// Maps an answer's position among its question's answers (0 = most common,
+    /// approaching 1 = rarest) to a tier. Most answers land in the middle tiers;
+    /// only the rarest tenth of a question's answers are a Krillion.
+    static func from(percentile p: Double) -> RarityTier {
+        switch p {
+        case ..<0.2: .plankton
+        case ..<0.4: .shrimp
+        case ..<0.6: .squid
+        case ..<0.75: .shark
+        case ..<0.9: .whale
+        default: .oneInAKrillion
+        }
+    }
+
+    /// Maps a Wikidata popularity rank within one question (1 = best known) to a
+    /// tier. Players' guesses bunch up on the famous few, so the cutoffs are
+    /// absolute ranks: the top 5 are Plankton, anything past 50th is a Krillion.
+    static func from(popularityRank rank: Int) -> RarityTier {
+        switch rank {
+        case ...5: .plankton
+        case 6...12: .shrimp
+        case 13...22: .squid
+        case 23...35: .shark
+        case 36...50: .whale
         default: .oneInAKrillion
         }
     }

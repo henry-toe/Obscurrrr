@@ -48,45 +48,97 @@ struct RarityService {
         return result
     }
 
-    /// Never fails: falls back to a middle tier when offline.
-    func tier(for answer: String) async -> RarityTier {
-        do {
-            if let f = try await frequency(of: answer) {
-                return RarityTier.from(frequencyPerMillion: f)
-            }
-            return .whale // valid answer the dictionary barely knows = very rare
-        } catch {
+    /// Scores an answer to a specific question. Rarity is always relative to the
+    /// question's other answers, so Penne is compared with other pastas, not with
+    /// every word in English. Answers Wikidata knows use its popularity rank;
+    /// everything else is ranked by Datamuse word frequency.
+    func tier(for answer: String, in question: Question) async -> RarityTier {
+        if let rank = question.rank(of: answer) {
+            return RarityTier.from(popularityRank: rank)
+        }
+        // Only the hand-written list: a Wikidata question can have hundreds of
+        // answers, far too many to look up one by one.
+        var pool = question.builtInAnswers
+        if !pool.contains(answer) { pool.append(answer) }
+        let scores = await frequencies(of: pool)
+        guard let mine = scores[answer] else {
             return .squid // network problem: give a fair middle score
         }
+        return Self.relativeTier(of: mine, among: Array(scores.values))
     }
 
-    /// Looks up every answer and returns the rarest ones, rarest first.
+    /// Rarest answers for a question, rarest first. Uses Wikidata ranks when the
+    /// question has them (no extra network calls), otherwise Datamuse lookups.
+    func rarest(for question: Question, limit: Int) async -> [RareAnswer] {
+        guard !question.popularityRank.isEmpty else {
+            return await rarest(of: question.validAnswers, limit: limit)
+        }
+        // Skip the deep tail (hundreds of obscure dog breeds nobody has heard
+        // of). Show the best-known Krillion and Whale answers instead, so the
+        // "rarer treasure ye missed" list is impressive but still recognizable.
+        let ranked = question.validAnswers
+            .compactMap { answer in question.rank(of: answer).map { (answer, $0) } }
+            .sorted { $0.1 < $1.1 }
+        let krillion = ranked.filter { RarityTier.from(popularityRank: $0.1) == .oneInAKrillion }
+        let whale = ranked.filter { RarityTier.from(popularityRank: $0.1) == .whale }
+        let topKrillion = Array(krillion.prefix((limit + 1) / 2))
+        // Small categories (e.g. 50 U.S. states) have no Krillions: use more Whales.
+        let picks = topKrillion + Array(whale.prefix(limit - topKrillion.count))
+        return picks.map { RareAnswer(answer: $0.0, tier: RarityTier.from(popularityRank: $0.1)) }
+    }
+
+    /// Looks up every answer and returns the rarest ones, rarest first, scored
+    /// the same relative way as `tier(for:in:)`.
     /// Answers that fail to load (e.g. offline) are skipped, so this can be empty.
     func rarest(of answers: [String], limit: Int) async -> [RareAnswer] {
-        let scored = await withTaskGroup(of: (String, Double)?.self) { group in
+        let scores = await frequencies(of: answers)
+        let all = Array(scores.values)
+        return scores
+            .sorted { $0.value.perMillion < $1.value.perMillion }
+            .prefix(limit)
+            .map { RareAnswer(answer: $0.key, tier: Self.relativeTier(of: $0.value, among: all)) }
+    }
+
+    // MARK: Relative scoring
+
+    /// A Datamuse lookup result. `known` is false when Datamuse has never seen
+    /// the word (often a multi-word name), which we rank as 0 per million.
+    private struct Score {
+        let perMillion: Double
+        let known: Bool
+    }
+
+    /// Frequencies for every answer, fetched in parallel (cached after the first
+    /// lookup). Answers that fail to load are left out.
+    private func frequencies(of answers: [String]) async -> [String: Score] {
+        await withTaskGroup(of: (String, Score)?.self) { group in
             for answer in answers {
                 group.addTask {
                     do {
-                        // nil = Datamuse doesn't know the word. Rank it in the
-                        // Whale range, the same as scoring does.
-                        let f = try await frequency(of: answer) ?? 0.5
-                        return (answer, f)
+                        let f = try await frequency(of: answer)
+                        return (answer, Score(perMillion: f ?? 0, known: f != nil))
                     } catch {
                         return nil // network problem: leave this answer out
                     }
                 }
             }
-            var results: [(String, Double)] = []
+            var results: [String: Score] = [:]
             for await item in group {
-                if let item { results.append(item) }
+                if let (answer, score) = item { results[answer] = score }
             }
             return results
         }
+    }
 
-        return scored
-            .sorted { $0.1 < $1.1 }
-            .prefix(limit)
-            .map { RareAnswer(answer: $0.0, tier: RarityTier.from(frequencyPerMillion: $0.1)) }
+    /// Where an answer falls among all of its question's answers: the most
+    /// common fifth are Plankton, and only the rarest tenth are a Krillion.
+    private static func relativeTier(of score: Score, among all: [Score]) -> RarityTier {
+        guard all.count > 1 else { return .squid }
+        // Fraction of answers that are more common than this one (0 = most common).
+        let moreCommon = all.filter { $0.perMillion > score.perMillion }.count
+        let tier = RarityTier.from(percentile: Double(moreCommon) / Double(all.count))
+        // Datamuse not knowing a word doesn't prove nobody says it; cap at Whale.
+        return score.known ? tier : min(tier, .whale)
     }
 }
 

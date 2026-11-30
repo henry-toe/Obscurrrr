@@ -6,13 +6,16 @@ import Observation
 @Observable
 final class DiveViewModel {
     enum Phase {
+        /// Fetching extra answers from Wikidata before the first prompt.
+        case loading
         case answering
         case scoring
         case feedback(AnswerRecord)
         case finished
     }
 
-    let questions: [Question]
+    /// Built-in questions, upgraded in place as Wikidata answers arrive.
+    private(set) var questions: [Question]
     let isPractice: Bool
     let secondsPerQuestion: Int
 
@@ -20,7 +23,7 @@ final class DiveViewModel {
     var input = ""
     var timeRemaining: Double
     var records: [AnswerRecord] = []
-    var phase: Phase = .answering
+    var phase: Phase = .loading
     /// The most recent wrong guess on the current question, shown as a
     /// "try again" hint. Cleared when the next question starts.
     var rejectedAnswer: String?
@@ -33,7 +36,10 @@ final class DiveViewModel {
 
     private var timerTask: Task<Void, Never>?
     private var rareTask: Task<Void, Never>?
+    private var loadTask: Task<Void, Never>?
+    private var wikidataTasks: [Task<Void, Never>] = []
     private let rarity = RarityService()
+    private let wikidata = WikidataService()
 
     init(questions: [Question], isPractice: Bool, secondsPerQuestion: Int) {
         self.questions = questions
@@ -50,13 +56,20 @@ final class DiveViewModel {
     var depth: Int { totalPoints * 10 }
     var progress: Double { Double(records.count) / Double(questions.count) }
     var isFinished: Bool { if case .finished = phase { true } else { false } }
+    var isLoading: Bool { if case .loading = phase { true } else { false } }
 
     // MARK: Flow
 
+    /// Loads Wikidata answers, then starts the first prompt's timer.
     func start() {
-        guard records.isEmpty, case .answering = phase else { return }
-        startTimer()
-        loadRareAnswers()
+        guard records.isEmpty, isLoading, loadTask == nil else { return }
+        loadTask = Task { [weak self] in
+            await self?.loadWikidataAnswers()
+            guard let self, !Task.isCancelled else { return }
+            self.phase = .answering
+            self.startTimer()
+            self.loadRareAnswers()
+        }
     }
 
     /// Stops the countdown (the question is over, or the player left).
@@ -68,6 +81,8 @@ final class DiveViewModel {
     /// Player left the dive: stop the timer and any background lookups.
     func quit() {
         stop()
+        loadTask?.cancel()
+        wikidataTasks.forEach { $0.cancel() }
         rareTask?.cancel()
         rareTask = nil
     }
@@ -101,7 +116,7 @@ final class DiveViewModel {
         var tier: RarityTier?
         if let matched {
             phase = .scoring
-            tier = await rarity.tier(for: matched)
+            tier = await rarity.tier(for: matched, in: question)
         }
 
         // On a timeout, show the last wrong guess rather than a blank.
@@ -148,13 +163,50 @@ final class DiveViewModel {
         rareAnswers = []
         isLoadingRareAnswers = true
         let questionIndex = index
-        let answers = currentQuestion.validAnswers
+        let question = currentQuestion
         rareTask = Task { [weak self, rarity] in
-            let found = await rarity.rarest(of: answers, limit: 4)
+            let found = await rarity.rarest(for: question, limit: 4)
             guard let self, !Task.isCancelled, self.index == questionIndex else { return }
             self.rareAnswers = found
             self.isLoadingRareAnswers = false
         }
+    }
+
+    // MARK: Wikidata
+
+    /// Asks Wikidata for every question's answers at once (about a second).
+    /// Waits at most 5 seconds so a slow network never stalls the dive; lookups
+    /// still running after that merge in whenever they finish.
+    private func loadWikidataAnswers() async {
+        let service = wikidata
+        let snapshot = questions
+        let fetches = snapshot.indices
+            .filter { snapshot[$0].wikidataPattern != nil }
+            .map { i in
+                Task { @MainActor [weak self] in
+                    // Fails quietly: the question keeps its built-in answers.
+                    let answers = (try? await service.answers(for: snapshot[i])) ?? []
+                    guard !Task.isCancelled else { return }
+                    self?.mergeWikidata(answers, at: i)
+                }
+            }
+        guard !fetches.isEmpty else { return }
+        wikidataTasks = fetches
+
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { for fetch in fetches { await fetch.value } }
+            group.addTask { try? await Task.sleep(for: .seconds(5)) }
+            await group.next()
+            group.cancelAll()
+        }
+    }
+
+    private func mergeWikidata(_ answers: [WikidataAnswer], at i: Int) {
+        // Too late for a question that's already been answered.
+        guard !answers.isEmpty, i >= records.count else { return }
+        questions[i] = questions[i].merging(answers)
+        // Arrived mid-question: refresh the "rarer treasure" list too.
+        if i == index, case .answering = phase { loadRareAnswers() }
     }
 
     /// Emoji summary for the share sheet, e.g. "🦐🦑❌🐋✨🦠🦈".
