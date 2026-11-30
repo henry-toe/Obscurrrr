@@ -37,9 +37,9 @@ struct HistoryView: View {
                     .pickerStyle(.segmented)
 
                     HStack {
-                        StatBlock(title: "Average depth", value: "\(averageDepth) m")
+                        StatBlock(title: "Average depth", value: "\(averageDepth.formatted()) m")
                         Spacer()
-                        StatBlock(title: "Deepest", value: "\(filtered.map(\.depthMeters).max() ?? 0) m")
+                        StatBlock(title: "Deepest", value: "\((filtered.map(\.depthMeters).max() ?? 0).formatted()) m")
                     }
                 }
 
@@ -63,6 +63,7 @@ struct HistoryView: View {
             .background(Theme.abyss)
             .navigationTitle("Logbook")
         }
+        .preferredColorScheme(.dark)
     }
 
     private func delete(at offsets: IndexSet) {
@@ -84,7 +85,7 @@ struct DiveRow: View {
             }
             Spacer()
             VStack(alignment: .trailing) {
-                Text("\(result.depthMeters) m").bold().foregroundStyle(Theme.lagoon)
+                Text("\(result.depthMeters) m").bold().foregroundStyle(Theme.foam)
                 if result.isPractice {
                     Text("Practice").font(.caption2).foregroundStyle(Theme.krill)
                 }
